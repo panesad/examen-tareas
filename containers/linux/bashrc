@@ -1,0 +1,5 @@
+PS1='\u@linux:\w\$ '
+if [ -r /usr/share/bash-completion/bash_completion ]; then
+    . /usr/share/bash-completion/bash_completion
+fi
+export EDITOR=nano GIT_EDITOR=nano PAGER=less

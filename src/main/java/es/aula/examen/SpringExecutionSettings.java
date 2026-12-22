@@ -1,0 +1,11 @@
+package es.aula.examen;
+import com.fasterxml.jackson.databind.ObjectMapper;import org.springframework.stereotype.Service;import org.springframework.beans.factory.annotation.Value;import org.springframework.beans.factory.annotation.Autowired;import java.nio.file.*;import java.io.*;
+@Service public class SpringExecutionSettings {
+ public record Policy(int maxInstances,int startTurns,int minMinutes,int maxMinutes){}
+ private volatile Policy policy;private final Path file;private final ObjectMapper mapper;
+ @Autowired public SpringExecutionSettings(ObjectMapper mapper,@Value("${springlab.settings-file:config/spring-execution.json}")String file,@Value("${springlab.max-labs:10}")int maximum)throws IOException{this.mapper=mapper;this.file=Path.of(file).toAbsolutePath();policy=Files.exists(this.file)?mapper.readValue(this.file.toFile(),Policy.class):new Policy(Math.max(1,Math.min(30,maximum)),Math.min(2,Math.max(1,maximum)),3,0);validate(policy);}
+ SpringExecutionSettings(Policy policy){validate(policy);this.policy=policy;this.file=null;this.mapper=null;}
+ public Policy get(){var p=policy;return ClassroomRuntime.configured()?new Policy(ClassroomRuntime.limits().springInstances(),ClassroomRuntime.limits().springStarts(),p.minMinutes(),p.maxMinutes()):p;}
+ public synchronized Policy save(Policy p)throws IOException{if(p==null)throw new IllegalArgumentException("Configuración incompleta.");if(ClassroomRuntime.configured())p=new Policy(ClassroomRuntime.limits().springInstances(),ClassroomRuntime.limits().springStarts(),p.minMinutes(),p.maxMinutes());validate(p);if(file!=null){Files.createDirectories(file.getParent());Path temp=Files.createTempFile(file.getParent(),".spring-execution-",".tmp");try{mapper.writeValue(temp.toFile(),p);Files.move(temp,file,StandardCopyOption.ATOMIC_MOVE,StandardCopyOption.REPLACE_EXISTING);}finally{Files.deleteIfExists(temp);}}return policy=p;}
+ static void validate(Policy p){if(p==null||p.maxInstances()<1||p.maxInstances()>30||p.startTurns()<1||p.startTurns()>8||p.startTurns()>p.maxInstances()||p.minMinutes()<1||p.minMinutes()>120||p.maxMinutes()<0||p.maxMinutes()>1440||p.maxMinutes()>0&&p.maxMinutes()<p.minMinutes())throw new IllegalArgumentException("Spring: instancias 1–30, arranques 1–8 (no más que las instancias), mínimo 1–120 min y máximo 0 (ilimitado) o entre el mínimo y 1440 min.");}
+}

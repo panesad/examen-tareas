@@ -1,0 +1,21 @@
+[Unit]
+Description=Examen Tareas Java Python SQL Web
+After=network.target
+
+[Service]
+Type=simple
+# Ajusta esta ruta a la carpeta de la nueva aplicación.
+WorkingDirectory=%h/proyectos/examen-tareas
+ExecStartPre=%h/proyectos/examen-tareas/scripts/preflight.sh
+ExecStart=/usr/bin/java -Xmx512m -jar %h/proyectos/examen-tareas/dist/examen-tareas-3.5.0.jar
+Environment=PORT=8083
+Environment=BIND_ADDRESS=127.0.0.1
+UMask=0077
+Delegate=yes
+Restart=on-failure
+RestartSec=5
+TimeoutStartSec=240
+TimeoutStopSec=60
+
+[Install]
+WantedBy=default.target

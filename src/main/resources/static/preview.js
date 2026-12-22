@@ -1,0 +1,1 @@
+addEventListener('message',e=>{if(e.source!==parent||e.data?.kind!=='render'||typeof e.data.doc!=='string')return;window.__examImages=e.data.images||{};document.open();document.write(e.data.doc);document.close();},{once:true});

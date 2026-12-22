@@ -1,0 +1,13 @@
+FROM docker.io/library/eclipse-temurin:21-jdk-jammy
+ENV LANG=C.UTF-8
+COPY java/run-java.sh /opt/run-java.sh
+RUN chmod 755 /opt/run-java.sh
+WORKDIR /work
+ENTRYPOINT ["/opt/run-java.sh"]
+
+COPY java/ExamInteractive.java /opt/ExamInteractive.java
+
+RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends python3 && rm -rf /var/lib/apt/lists/*
+COPY common/aula-db-proxy.py common/start-db.sh /opt/
+COPY java/vendor/mysql-connector-j.jar /opt/mysql-connector-j.jar
+RUN chmod 644 /opt/aula-db-proxy.py /opt/start-db.sh /opt/mysql-connector-j.jar /opt/ExamInteractive.java

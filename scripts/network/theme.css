@@ -1,0 +1,30 @@
+/* Aula: consistent compact green surface, no external fonts or resources. */
+:root{--aula-green:#23664f;--aula-border:#b9cdc4}
+.app-header{background:#183e32!important;color:#fff!important;gap:.5rem!important;padding-inline:12px!important}
+.app-header #lab-name{color:#e2eee8!important}
+.app-header .btn{background:#fff!important;color:#183e32!important;border-color:var(--aula-border)!important;border-radius:6px!important}
+.brand-logo{display:none!important}
+[data-action="lab-catalog"],[data-action="files"],[data-action="new-lab"],[data-action="save-local"],[data-action="save-as"],[data-action="import"],[data-action="export"],#lab-guide-button{display:none!important}
+.btn-primary{background:var(--aula-green)!important;border-color:var(--aula-green)!important;color:#fff!important}
+:root:not([data-theme="dark"]) .workspace-panel-button.active{background:#e6f2ec!important;color:#183e32!important}
+
+#aula-physical{flex:1 1 0;min-height:0;overflow:auto;padding:16px;background:var(--ui-surface);color:var(--ui-text)}
+#aula-physical h2{font-size:1.2rem;font-weight:650;margin-bottom:4px}
+#aula-physical h3,#aula-physical caption{font-size:.9rem;font-weight:650}
+#aula-physical p{max-width:70ch;margin:0 0 12px;color:var(--ui-muted)}
+#aula-physical select{width:100%;max-width:100%;padding:5px 8px;background:var(--ui-panel);color:var(--ui-text)}
+.aula-rack{max-width:380px;margin:12px 0;padding:12px;border:2px solid var(--ui-border);border-radius:8px;background:var(--ui-panel)}
+.aula-rack h3{margin-bottom:8px}
+.aula-rack li,.aula-patch-unit{display:grid;grid-template-columns:30px minmax(0,1fr);align-items:center;gap:6px;padding:4px 6px;border:1px solid var(--ui-border);margin-top:4px}
+.aula-patch-unit{background:var(--ui-accent-soft);color:var(--ui-accent-text)}
+.aula-physical-scroll{overflow:auto}
+#aula-physical table{border-collapse:collapse;width:100%;min-width:625px;background:var(--ui-panel);font-size:.78rem}
+#aula-physical caption{text-align:left;padding:6px 0}
+#aula-physical th,#aula-physical td{text-align:left;padding:6px 8px;border:1px solid var(--ui-border)}
+#aula-physical th{background:var(--ui-surface)}
+.aula-physical-up{color:var(--ui-status-up-text);font-weight:600}
+#aula-physical-status:not(:empty){border-left:3px solid currentColor;padding-left:8px}
+#aula-physical-direct{margin-top:14px}
+#aula-physical-direct li{display:flex;align-items:center;gap:8px;padding:4px 0}
+
+.app-header .theme-toggle{display:none!important}

@@ -1,0 +1,7 @@
+<!doctype html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"><head><meta charset="UTF-8"><title>Productos con JPA</title><link rel="stylesheet" th:href="@{/estilos.css}"></head>
+<body><h1>Productos</h1>
+<form method="post" th:action="@{/guardar}"><label>Nombre <input name="nombre" required maxlength="80"></label><label>Precio <input name="precio" type="number" required min="0" step="0.01"></label><button>Guardar producto</button></form>
+<table><thead><tr><th>ID</th><th>Nombre</th><th>Precio</th><th>Acciones</th></tr></thead><tbody>
+<tr th:each="p : ${productos}"><td th:text="${p.id}"></td><td th:text="${p.nombre}"></td><td th:text="${p.precio}"></td><td><form method="post" th:action="@{/eliminar}"><input type="hidden" name="id" th:value="${p.id}"><button>Eliminar</button></form></td></tr>
+</tbody></table></body></html>

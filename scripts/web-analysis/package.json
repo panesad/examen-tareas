@@ -1,0 +1,13 @@
+{
+  "dependencies": {
+    "acorn": "8.15.0",
+    "esbuild": "0.25.5",
+    "parse5": "7.3.0",
+    "postcss": "8.5.6"
+  },
+  "name": "aula-web-analysis",
+  "private": true,
+  "scripts": {
+    "build": "esbuild worker.mjs --bundle --platform=browser --format=iife --target=es2020 --minify --legal-comments=eof --outfile=../../src/main/resources/static/vendor/web-analysis-worker.js"
+  }
+}

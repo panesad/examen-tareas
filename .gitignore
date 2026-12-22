@@ -1,0 +1,13 @@
+target/
+dist/
+config/
+*.log
+node_modules/
+*:Zone.Identifier
+
+__pycache__/
+*.pyc
+
+config/network-engine/
+
+containers/java/vendor/*.jar

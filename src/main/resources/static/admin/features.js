@@ -1,0 +1,1 @@
+checked((globalThis.Aula?globalThis.Aula.url('/admin/api/features'):'/admin/api/features')).then(features=>{document.body.dataset.localTools=features.localTools?'on':'off';if(typeof refreshDeliveries==='function')refreshDeliveries();}).catch(()=>{document.body.dataset.localTools='off';});

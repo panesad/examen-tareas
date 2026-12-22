@@ -1,0 +1,15 @@
+FROM docker.io/library/python:3.12-slim-bookworm
+ENV LANG=C.UTF-8
+WORKDIR /work
+ENTRYPOINT ["/bin/sh", "-c", "cd /work; python3 -I -B /opt/program.py < /submission/stdin.txt"]
+
+COPY python/run-python.sh /opt/run-python.sh
+RUN chmod 755 /opt/run-python.sh
+
+COPY python/interactive.py /opt/interactive.py
+
+RUN pip install --no-cache-dir mysql-connector-python==9.6.0
+COPY common/aula-db-proxy.py common/start-db.sh /opt/
+RUN chmod 644 /opt/aula-db-proxy.py /opt/start-db.sh /opt/interactive.py
+
+COPY python/program.py /opt/program.py

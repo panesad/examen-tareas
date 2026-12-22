@@ -1,0 +1,82 @@
+// Optional: npm install --no-save --package-lock=false jsdom@26, then node scripts/test-network-engine.cjs
+const fs=require('fs'),path=require('path'),assert=require('assert'),{JSDOM,VirtualConsole}=require('jsdom');
+const file=path.join(__dirname,'../config/network-engine/index.html');assert(fs.existsSync(file),'Ejecuta scripts/setup-network.sh primero.');
+const source=fs.readFileSync(file,'utf8').replace('const aulaChannel=', 'window.testSafePage=safePage;window.testPhysical={sim, documentState, restore, undo};const aulaChannel=');assert(!source.includes('>NetworkSim</span>'));assert(!source.includes('  restoreWorkspace();'));assert(!source.includes('  setupCatalogPermalinks(dialog, openCatalogLab, closeDialog);'));
+const errors=[],messages=[],vc=new VirtualConsole();vc.on('jsdomError',e=>{if(e.type==='unhandled exception')errors.push(e.message)});
+const dom=new JSDOM(source,{url:'http://localhost:8083/api/student/tasks/'+'a'.repeat(32)+'/network/simulator?channel=test-channel',runScripts:'dangerously',pretendToBeVisual:true,virtualConsole:vc,beforeParse(w){
+ w.matchMedia=()=>({matches:false,addEventListener(){},removeEventListener(){},addListener(){},removeListener(){}});w.ResizeObserver=class{observe(){}unobserve(){}disconnect(){}};
+ w.structuredClone=structuredClone;w.TextEncoder=TextEncoder;w.TextDecoder=TextDecoder;w._frames=[];w.requestAnimationFrame=f=>(w._frames.push(f),1);w.cancelAnimationFrame=()=>{};w.HTMLElement.prototype.scrollIntoView=function(){};w.CSS={escape:s=>s};
+ Object.defineProperty(w,'localStorage',{get(){throw new Error('El sandbox no permite almacenamiento local');}});
+ w.postMessage=data=>messages.push(data);
+}});
+const w=dom.window;
+function send(data,origin='http://localhost:8083'){w.dispatchEvent(new w.MessageEvent('message',{source:w,origin,data:{channel:'test-channel',...data}}));}
+function frames(){for(let i=0;i<5;i++){const pending=w._frames.splice(0);for(const f of pending)f(i*100);}}
+try{
+ assert(messages.some(m=>m.kind==='ready'));
+ const initial=JSON.stringify({format:'netsim-lab',version:1,seed:1,lab:{id:'lab-test',name:'PRUEBA',devices:[],links:[],notes:[]}});
+ send({action:'init',document:initial},'https://otro.invalid');assert(!messages.some(m=>m.kind==='state'));
+ send({action:'init',document:initial});frames();
+ assert.equal(errors.length,0,errors.join('\n'));const state=messages.find(m=>m.kind==='state');assert(state,JSON.stringify(messages));assert.equal(JSON.parse(state.document).lab.name,'PRUEBA');
+ send({action:'snapshot',request:'req-1'});assert(messages.some(m=>m.request==='req-1'&&m.kind==='state'));
+ send({action:'theme',dark:true},'https://otro.invalid');assert.equal(w.document.documentElement.dataset.theme,'light');
+ send({action:'theme',dark:true});assert.equal(w.document.documentElement.dataset.theme,'dark');
+ send({action:'theme',dark:false});assert.equal(w.document.documentElement.dataset.theme,'light');
+ const before=w.document.querySelector('#dialogs').textContent;w.location.hash='#/labs/single-area-ospfv2';frames();assert.equal(w.document.querySelector('#dialogs').textContent,before);
+ assert.equal(w.document.querySelector('.brand-logo'),null);
+ const page=w.testSafePage('<h1>Servidor</h1><script>throw Error("NO")</script><a href="/otra" onclick="alert(1)">Otra</a>');
+ const http=new JSDOM(page,{runScripts:'outside-only'});
+ try{const d=http.window.document,scripts=[...d.querySelectorAll('script')];assert.equal(scripts.length,1);const expected=fs.readFileSync(path.join(__dirname,'network/http-links.js'),'utf8').trim();assert.equal(scripts[0].textContent,expected);const hash=require('crypto').createHash('sha256').update(expected).digest('base64');assert(d.querySelector('meta').content.includes('sha256-'+hash));assert(!d.querySelector('[onclick]'));const events=[];http.window.postMessage=event=>events.push(event);http.window.eval(expected);d.querySelector('a').click();assert.equal(events[0].url,'/otra');}finally{http.window.close();}
+ const {sim, documentState, restore, undo}=w.testPhysical;
+ const pc=sim.addDevice('pc',100,140), sw=sim.addDevice('switch',400,140);
+ const pcPort=Object.keys(pc.config.interfaces)[0], swPorts=Object.keys(sw.config.interfaces);
+ const pcEndpoint=JSON.stringify({deviceId:pc.id,port:pcPort});
+ const swEndpoint=JSON.stringify({deviceId:sw.id,port:swPorts[0]});
+ const get=label=>w.document.querySelector('[aria-label="'+label+'"]');
+ const change=(label,value)=>{const field=get(label);assert(field,label);if(field.type==='checkbox')field.checked=value;else field.value=value;field.dispatchEvent(new w.Event('change',{bubbles:true}));};
+ const toggle=w.document.querySelector('[aria-controls="aula-physical"]');
+ toggle.click();assert.equal(w.document.querySelector('#diagram-workspace').hidden,true);
+ change('Posición U2',sw.id);
+ change('Equipo de la toma T01',pcEndpoint);
+ change('Puerto de switch para PP01',swEndpoint);
+ assert.equal(sim.lab.links.length,0);
+ change('Cable fijo T01 a PP01',true);
+ assert.equal(sim.lab.links.length,1);
+ assert.equal(sim.lab.links[0].a.deviceId,pc.id);
+ assert.equal(sim.lab.links[0].b.deviceId,sw.id);
+ const mounted=JSON.stringify(documentState());
+ assert.equal(JSON.parse(mounted).aulaPhysical.runs[0].linkId,sim.lab.links[0].id);
+ change('Equipo de la toma T02',pcEndpoint);
+ assert.match(w.document.querySelector('#aula-physical-status').textContent,/reservado/);
+ change('Posición U2','');
+ assert.match(w.document.querySelector('#aula-physical-status').textContent,/Retira los latiguillos/);
+ change('Cable fijo T01 a PP01',false);
+ assert.equal(sim.lab.links.length,0);
+ undo();assert.equal(sim.lab.links.length,1);assert(get('Cable fijo T01 a PP01').checked);
+ toggle.click();assert.equal(w.document.querySelector('#diagram-workspace').hidden,false);
+ sim.disconnect(sim.lab.links[0].id);
+ toggle.click();assert.equal(get('Puerto de switch para PP01').value,'');
+ restore(mounted);
+ assert.equal(sim.lab.links.length,1);assert.equal(get('Puerto de switch para PP01').value,swEndpoint);
+ send({action:'snapshot',request:'physical'});
+ assert.equal(JSON.parse(messages.find(m=>m.request==='physical').document).aulaPhysical.rack[0],sw.id);
+ const restoredPc=sim.getDevice(pc.id);
+ const pc2=sim.addDevice('pc',100,270), pc2Port=Object.keys(pc2.config.interfaces)[0];
+ toggle.click();toggle.click();
+ sim.stopAutomaticAddressing(pc.id,pcPort,'ipv4');sim.stopAutomaticAddressing(pc2.id,pc2Port,'ipv4');
+ Object.assign(restoredPc.config.interfaces[pcPort],{ip:'192.168.10.10',mask:'255.255.255.0',adminUp:true});
+ Object.assign(pc2.config.interfaces[pc2Port],{ip:'192.168.10.20',mask:'255.255.255.0',adminUp:true});
+ change('Equipo de la toma T02',JSON.stringify({deviceId:pc2.id,port:pc2Port}));
+ change('Puerto de switch para PP02',JSON.stringify({deviceId:sw.id,port:swPorts[1]}));
+ change('Cable fijo T02 a PP02',true);
+ for(let i=0;i<350;i++)sim.advance(100);
+ const result=sim.ping(pc.id,'192.168.10.20',{count:2});
+ for(let i=0;i<100;i++)sim.advance(100);
+ assert.equal(result.status,'success',JSON.stringify(result));
+ change('Cable fijo T02 a PP02',false);
+ const disconnected=sim.ping(pc.id,'192.168.10.20',{count:1});
+ for(let i=0;i<100;i++)sim.advance(100);
+ assert.equal(disconnected.status,'failure',JSON.stringify(disconnected));
+ console.log('OK: montaje físico, reserva de puertos, edición en ambas vistas, deshacer y restauración.');
+ console.log('OK: motor integrado, mensajes, carga inicial, snapshot, aislamiento, sin catálogo ni marca, y visor HTTP con puente de enlaces autorizado por hash.');
+}finally{setImmediate(()=>w.close());}

@@ -1,0 +1,1 @@
+document.addEventListener('click',event=>{const link=event.target.closest('[data-lab-url]');if(!link)return;event.preventDefault();parent.postMessage({kind:'aula-simulated-http',url:link.dataset.labUrl},'*');});

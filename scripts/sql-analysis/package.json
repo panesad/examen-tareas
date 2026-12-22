@@ -1,0 +1,12 @@
+{
+  "dependencies": {
+    "antlr4ng": "2.0.11",
+    "dt-sql-parser": "4.3.0",
+    "esbuild": "0.25.5"
+  },
+  "name": "aula-sql-analysis",
+  "private": true,
+  "scripts": {
+    "build": "esbuild worker.mjs --bundle --platform=browser --format=iife --target=es2020 --minify --legal-comments=eof --outfile=../../src/main/resources/static/vendor/sql-analysis-worker.js"
+  }
+}

@@ -1,0 +1,9 @@
+package es.aula.examen;
+import java.util.*;
+/** Flat, bounded Python modules. The runner alone adds their directory to sys.path. */
+public final class PythonProject {
+ private static final Set<String> RESERVED=Set.of("False","None","True","and","as","assert","async","await","break","class","continue","def","del","elif","else","except","finally","for","from","global","if","import","in","is","lambda","nonlocal","not","or","pass","raise","return","try","while","with","yield");
+ private PythonProject(){}
+ public static List<JavaProject.Source> resolve(List<JavaProject.Source> files,String code){if(files==null||files.isEmpty()||files.stream().allMatch(f->f!=null&&f.name()!=null&&f.name().endsWith(".java")))return List.of(new JavaProject.Source("main.py",code==null?"":code));if(files.stream().anyMatch(Objects::isNull))throw new IllegalArgumentException("Módulo Python incompleto.");return List.copyOf(files);}
+ public static void validate(List<JavaProject.Source> files,boolean execution){if(files==null||files.isEmpty()||files.size()>10||files.get(0)==null||!"main.py".equals(files.get(0).name()))throw new IllegalArgumentException("Python requiere main.py y un máximo de 10 módulos.");var names=new HashSet<String>();int total=0;for(var f:files){if(f==null||f.name()==null||f.name().length()>80||!f.name().matches("[A-Za-z_][A-Za-z0-9_]*\\.py")||f.name().equals("__init__.py")||RESERVED.contains(f.name().substring(0,f.name().length()-3))||!names.add(f.name().toLowerCase(Locale.ROOT)))throw new IllegalArgumentException("Nombre de módulo Python no válido o repetido.");if(f.code()==null)throw new IllegalArgumentException("Código Python incompleto.");total+=f.code().length();}if(total>65536)throw new IllegalArgumentException("El proyecto Python supera 65 536 caracteres.");if(execution&&files.get(0).code().isBlank())throw new IllegalArgumentException("main.py está vacío.");}
+}

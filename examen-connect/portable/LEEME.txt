@@ -1,0 +1,16 @@
+ExamenConnect · Windows de 64 bits
+
+Descomprime el ZIP completo y abre Iniciar.cmd. Conserva la carpeta
+runtime junto al archivo examen-connect.jar.
+
+Introduce la URL HTTPS del aula, tu nombre y los datos SSH de Linux.
+Pulsa Probar SSH y comprueba la huella antes de aceptar la clave.
+
+Abrir aula de exámenes prepara la vinculación automática. Si la web
+ya estaba abierta, usa Vincular mediante código temporal y escribe
+el código en la tarea Terminal local.
+
+Para Safe Exam Browser, elige el archivo .seb y pulsa Iniciar con
+Safe Exam Browser. El perfil debe permitir javaw.exe del runtime y
+Allow Query Parameter para la vinculación automática. Puedes anotar
+el código temporal y escribirlo en la tarea si falla la vinculación.

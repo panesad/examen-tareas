@@ -1,0 +1,23 @@
+const fs=require('fs'),path=require('path'),assert=require('assert'),{JSDOM}=require('jsdom');
+const root=path.join(__dirname,'../src/main/resources/static'),dom=new JSDOM(fs.readFileSync(path.join(root,'index.html'),'utf8'),{url:'http://localhost:8083',runScripts:'outside-only',pretendToBeVisual:true}),w=dom.window;
+w.confirm=()=>true;let current='sql',calls=[],savedLayout=null;
+w.$=id=>w.document.getElementById(id);w.studentUrl=s=>'/api/student/tasks/'+current+s;w.busy=false;w.currentTaskId=current;
+const columns=[{name:'id',type:'int',primary:true,foreign:false,unique:false,nullable:false},{name:'parent',type:'int',primary:false,foreign:true,unique:true,nullable:true}];
+const schema={tables:[{name:'<tabla>',columns,keys:[{name:'PRIMARY',columns:['id'],primary:true},{name:'uq_parent',columns:['parent'],primary:false}]}],relations:[{name:'fk_parent',from:'<tabla>',columns:['parent'],to:'<tabla>',references:['id'],onUpdate:'CASCADE',onDelete:'RESTRICT'}]};
+w.examFetch=async(url,opts={})=>{calls.push([url,opts]);let value={};if(url.endsWith('/database'))value={ready:true,message:'Base privada preparada.'};else if(url.endsWith('/sql/reset'))value={ready:true,message:'Base restablecida.'};else if(url.endsWith('/layout')){if(opts.method==='PUT')savedLayout=JSON.parse(opts.body);value=savedLayout||{positions:{},zoom:1,panX:20,panY:20};}else value=schema;return{ok:true,json:async()=>structuredClone(value)};};
+w.eval(['database.js','sql-diagram.js'].map(f=>fs.readFileSync(path.join(root,f),'utf8')).join('\n'));
+const el=id=>w.document.getElementById(id),tick=()=>new Promise(r=>setTimeout(r,20));
+(async()=>{
+ w.loadDatabase({type:'java',resources:{database:true}});assert(!el('database-panel').hidden);assert(el('database-variables').textContent.includes('AULA_DB_URL'));assert(!el('database-panel').textContent.includes('DriverManager'));assert(!el('database-panel').querySelector('textarea'));
+ w.loadDatabase({type:'python',resources:{database:true}});assert(!el('database-variables').textContent.includes('AULA_DB_URL'));assert(el('database-variables').textContent.includes('AULA_DB_PASSWORD'));await w.refreshDatabaseStatus();assert(el('database-message').textContent.includes('preparada'));
+ w.loadDatabase({type:'java',resources:{database:false}});assert(el('database-panel').hidden);
+ w.loadSqlDiagram({id:'sql',type:'sql',resources:{diagram:false}});assert(el('sql-diagram-panel').hidden);assert.equal(calls.filter(([u])=>u.endsWith('/diagram')).length,0);
+ w.loadSqlDiagram({id:'sql',type:'sql',resources:{diagram:true}});assert(!el('sql-diagram-panel').hidden);await w.refreshSqlDiagram();assert.equal(el('diagram-tables').querySelectorAll('.sql-entity').length,1);assert(!el('diagram-tables').querySelector('tabla'));assert.equal(el('diagram-lines').querySelectorAll('.sql-relation').length,1);assert(el('diagram-lines').textContent.includes('fk_parent'));assert(el('diagram-tables').textContent.includes('PK'));assert(el('diagram-tables').textContent.includes('FK'));
+ const fold=el('diagram-tables').querySelector('button');fold.click();await tick();assert(savedLayout.positions['<tabla>'].collapsed);assert(el('diagram-tables').querySelector('ul').hidden);
+ const header=el('diagram-tables').querySelector('.sql-entity-header');header.dispatchEvent(new w.KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true}));await tick();assert(savedLayout.positions['<tabla>'].x>0);
+ el('diagram-plus').click();await tick();assert(savedLayout.zoom>1);assert(calls.filter(([,o])=>o.method&&o.method!=='GET').every(([u])=>u.endsWith('/layout')));
+ const stage=el('diagram-stage');stage.getBoundingClientRect=()=>({left:0,top:0,right:500,bottom:300,width:500,height:300});let captures=0,prevented=0;stage.setPointerCapture=()=>captures++;
+ const corner={target:stage,button:0,clientX:495,clientY:295,pointerId:1,preventDefault:()=>prevented++};stage.onpointerdown(corner);assert.equal(captures,0);assert.equal(prevented,0);header.onpointerdown({...corner,target:header});assert.equal(prevented,0);
+ stage.onpointerdown({...corner,clientX:100,clientY:100});assert.equal(captures,1);assert.equal(prevented,1);stage.onpointerup();
+ w.loadSqlDiagram({id:'java',type:'java',resources:{database:true}});assert(el('sql-diagram-panel').hidden);console.log('OK: flags independientes, solo nombres de variables y sin ejemplos, diagrama PK/FK/UQ, autorrelación, plegado, movimiento, zoom y guardado visual sin SQL de escritura.');
+})().catch(e=>{console.error(e);process.exitCode=1;}).finally(()=>w.close());

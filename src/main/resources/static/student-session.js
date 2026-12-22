@@ -1,0 +1,8 @@
+let checking=false;let countdownRemaining=-1,countdownReceived=0;
+function renderCountdown(){const timer=document.getElementById("time-remaining");if(!timer)return;timer.hidden=countdownRemaining<0;if(!timer.hidden){const remaining=Math.max(0,countdownRemaining-(performance.now()-countdownReceived));timer.textContent="Tiempo restante: "+Math.ceil(remaining/60000)+" min";}}
+function updateCountdown(data){countdownRemaining=typeof data.remainingMillis==="number"&&Number.isFinite(data.remainingMillis)?data.remainingMillis:-1;countdownReceived=performance.now();renderCountdown();}
+setInterval(renderCountdown,1000);
+async function heartbeat(){if(checking)return;checking=true;try{const r=await examFetch((globalThis.Aula?globalThis.Aula.url('/api/student/heartbeat'):'/api/student/heartbeat'),{method:'POST'});if(r.ok){const d=await r.json();updateCountdown(d);document.getElementById('student-name').textContent=d.name+(d.group?' · '+d.group:'');}else if(r.status===403)returnToEntry();}catch(e){const s=document.getElementById('status');if(s)s.textContent='No se pudo comprobar la sesión. Revisa la conexión.';}finally{checking=false;}}
+heartbeat();setInterval(heartbeat,20000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)heartbeat();});
+document.getElementById('leave').onclick=async()=>{if(!confirm('¿Salir? Se borrarán los borradores y las bases SQL privadas. Tu entrega quedará bloqueada y no podrás volver a entrar hasta que el profesor la elimine. Se conserva el último envío o, si no has enviado, la entrega inicial.'))return;try{const r=await examFetch((globalThis.Aula?globalThis.Aula.url('/api/student/leave'):'/api/student/leave'),{method:'POST'});if(r.ok)returnToEntry();}catch{}};
